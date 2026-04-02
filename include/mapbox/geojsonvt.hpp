@@ -67,15 +67,13 @@ inline uint64_t toID(uint8_t z, uint32_t x, uint32_t y) {
     return (((1ull << z) * y + x) * 32) + z;
 }
 
-inline const Tile geoJSONToTile(const geojson& geojson_,
+inline const Tile geoJSONToTile(const feature_collection& features_,
                                 uint8_t z,
                                 uint32_t x,
                                 uint32_t y,
                                 const TileOptions& options = TileOptions(),
                                 bool wrap = false,
                                 bool clip = false) {
-
-    const auto features_ = geojson::visit(geojson_, ToFeatureCollection{});
     auto z2 = 1u << z;
     auto tolerance = (options.tolerance / options.extent) / z2;
     auto features = detail::convert(features_, tolerance, false);
@@ -89,6 +87,16 @@ inline const Tile geoJSONToTile(const geojson& geojson_,
         features = detail::clip<1>(left, (y - p) / z2, (y + 1 + p) / z2, -1, 2, options.lineMetrics);
     }
     return detail::InternalTile({ features, z, x, y, options.extent, tolerance, options.lineMetrics }).tile;
+}
+
+inline const Tile geoJSONToTile(const geojson& geojson_,
+                                uint8_t z,
+                                uint32_t x,
+                                uint32_t y,
+                                const TileOptions& options = TileOptions(),
+                                bool wrap = false,
+                                bool clip = false) {
+    return geoJSONToTile(geojson::visit(geojson_, ToFeatureCollection{}), z, x, y, options, wrap, clip);
 }
 
 class GeoJSONVT {
